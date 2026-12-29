@@ -678,9 +678,8 @@ Panel {
     return ""
   }
 
-  // ---- Quick add. An explicit @when in the line wins; failing that the
-  //      Today view schedules for today and the other views drop it in the
-  //      Inbox (the CLI's default container).
+  // ---- Quick add. An explicit @when in the line wins; otherwise quick add
+  //      drops into the Inbox (or the active project when viewing one).
   function submitQuickAdd() {
     var parsed = root.quickAddParsed
     var title = Model.safeTrim(parsed.title)
@@ -703,7 +702,7 @@ Panel {
     // was typed, @dates and all, so nothing has to be retyped.
     createProc.pendingTitle = root.quickAddText
     createProc.pendingAnchorId = ""
-    if (root.view === "today") {
+    if (parsed.when === "today") {
       if (root.todayTasks.length > 0) createProc.pendingAnchorId = root.todayTasks[0].id
       root.preserveListScroll(function() { root.todayTasks = [synth].concat(root.todayTasks) })
     } else if (root.view === "projects" && root.activeProject) {
@@ -721,7 +720,6 @@ Panel {
 
     var cmd = ["timeout", "25", "things3", "--no-color", "new", title]
     var when = parsed.when
-    if (!when && root.view === "today") when = "today"
     if (when) cmd = cmd.concat(["--when", when])
     if (parsed.deadline) cmd = cmd.concat(["--deadline", parsed.deadline])
     if (parsed.tags) cmd = cmd.concat(["--tags", parsed.tags])
@@ -1991,8 +1989,8 @@ Panel {
               TextField {
                 id: quickAddField
                 width: parent.width - addButton.width - Style.spacing.sm
-                placeholderText: root.view === "today" ? "Add to Today…"
-                  : (root.view === "projects" && root.activeProject) ? ("Add to " + root.activeProject.title + "…")
+                placeholderText: (root.view === "projects" && root.activeProject)
+                  ? ("Add to " + root.activeProject.title + "…")
                   : "Add to Inbox…"
                 text: root.quickAddText
                 onTextChanged: root.quickAddText = text
